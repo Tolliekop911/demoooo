@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX CAPITAL — Prop Trading</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #F0D080;
+    --gold-dim: #7A6030;
+    --white: #F5F0E8;
+    --off: #B0A898;
+    --bg: #050508;
+    --bg2: #0A0A0F;
+    --bg3: #0F0F18;
+    --green: #00E59B;
+    --red: #FF4757;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'Syne', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  #cursor {
+    position: fixed;
+    width: 10px; height: 10px;
+    background: var(--gold);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.3s, height 0.3s, background 0.3s;
+    mix-blend-mode: difference;
+  }
+  #cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(201,168,76,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.12s ease-out, width 0.3s, height 0.3s, border-color 0.3s;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 2rem 4rem;
+    display: flex; align-items: center; justify-content: space-between;
+    background: linear-gradient(to bottom, rgba(5,5,8,0.95), transparent);
+    backdrop-filter: blur(10px);
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-shadow: 0 0 40px rgba(201,168,76,0.3);
+  }
+  .nav-links { display: flex; gap: 3rem; align-items: center; }
+  .nav-links a {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: var(--off);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+  .nav-cta {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 0.7rem 1.8rem;
+    background: transparent;
+    cursor: none;
+    transition: background 0.3s, color 0.3s;
+    text-decoration: none;
+  }
+  .nav-cta:hover { background: var(--gold); color: var(--bg); }
+
+  /* HERO */
+  #hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    perspective: 1200px;
+  }
+
+  .hero-bg-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(201,168,76,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201,168,76,0.04) 1px, transparent 1px);
+    background-size: 80px 80px;
+    transform-origin: center center;
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+  @keyframes gridPulse {
+    0%,100% { opacity: 0.5; transform: perspective(800px) rotateX(12deg) scale(1.1); }
+    50% { opacity: 1; transform: perspective(800px) rotateX(12deg) scale(1.15); }
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 800px; height: 800px;
+    background: radial-gradient(circle, rgba(201,168,76,0.12) 0%, transparent 70%);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: glowPulse 4s ease-in-out infinite;
+  }
+  @keyframes glowPulse {
+    0%,100% { opacity: 0.7; transform: translate(-50%,-50%) scale(1); }
+    50% { opacity: 1; transform: translate(-50%,-50%) scale(1.1); }
+  }
+
+  /* Floating ticker */
+  .ticker-strip {
+    position: absolute; top: 0; left: 0; right: 0;
+    overflow: hidden;
+    padding: 0.4rem 0;
+    background: rgba(201,168,76,0.06);
+    border-bottom: 1px solid rgba(201,168,76,0.15);
+    margin-top: 80px;
+  }
+  .ticker-inner {
+    display: flex; gap: 4rem;
+    animation: tickerScroll 30s linear infinite;
+    white-space: nowrap;
+  }
+  @keyframes tickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .ticker-item {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    display: flex; gap: 0.6rem; align-items: center;
+    flex-shrink: 0;
+  }
+  .ticker-sym { color: var(--gold); font-weight: 400; }
+  .ticker-val { color: var(--white); }
+  .ticker-chg.up { color: var(--green); }
+  .ticker-chg.dn { color: var(--red); }
+
+  .hero-content {
+    position: relative; z-index: 10;
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.3s forwards;
+  }
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(5rem, 13vw, 14rem);
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    background: linear-gradient(180deg, var(--white) 0%, var(--gold-dim) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.5s forwards;
+  }
+  .hero-title span {
+    display: block;
+    background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    font-size: 1rem;
+    color: var(--off);
+    max-width: 480px;
+    margin: 2rem auto 3rem;
+    line-height: 1.8;
+    font-weight: 400;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.7s forwards;
+  }
+  .hero-actions {
+    display: flex; gap: 1.5rem; justify-content: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.9s forwards;
+  }
+  .btn-primary {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: var(--gold);
+    color: var(--bg);
+    padding: 1rem 2.5rem;
+    border: none;
+    cursor: none;
+    transition: transform 0.2s, box-shadow 0.3s;
+    text-decoration: none;
+    display: inline-block;
+    font-weight: 700;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(201,168,76,0.4); }
+  .btn-ghost {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--white);
+    padding: 1rem 2.5rem;
+    border: 1px solid rgba(255,255,255,0.2);
+    cursor: none;
+    transition: border-color 0.3s, color 0.3s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* 3D floating cards */
+  .float-card {
+    position: absolute;
+    background: rgba(10,10,15,0.9);
+    border: 1px solid rgba(201,168,76,0.2);
+    padding: 1.2rem 1.5rem;
+    backdrop-filter: blur(20px);
+    animation: floatCard 6s ease-in-out infinite;
+  }
+  .float-card:nth-child(1) { top: 22%; left: 6%; animation-delay: 0s; transform: perspective(400px) rotateY(10deg) rotateX(-5deg); }
+  .float-card:nth-child(2) { top: 22%; right: 6%; animation-delay: -2s; transform: perspective(400px) rotateY(-10deg) rotateX(-5deg); }
+  .float-card:nth-child(3) { bottom: 20%; left: 10%; animation-delay: -4s; transform: perspective(400px) rotateY(8deg) rotateX(5deg); }
+  .float-card:nth-child(4) { bottom: 20%; right: 10%; animation-delay: -1s; transform: perspective(400px) rotateY(-8deg) rotateX(5deg); }
+
+  @keyframes floatCard {
+    0%,100% { transform: perspective(400px) rotateY(var(--ry, 10deg)) rotateX(var(--rx, -5deg)) translateY(0); }
+    50% { transform: perspective(400px) rotateY(var(--ry, 10deg)) rotateX(var(--rx, -5deg)) translateY(-16px); }
+  }
+
+  .fc-label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--off);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+  .fc-value {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    letter-spacing: 0.05em;
+    color: var(--gold);
+  }
+  .fc-change {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+  }
+  .fc-change.up { color: var(--green); }
+  .fc-change.dn { color: var(--red); }
+  .fc-bar {
+    height: 2px;
+    background: rgba(201,168,76,0.15);
+    margin-top: 0.8rem;
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .fc-bar-fill { height: 100%; background: var(--gold); border-radius: 1px; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SCROLL ARROW */
+  .scroll-indicator {
+    position: absolute; bottom: 2.5rem; left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    opacity: 0; animation: fadeUp 0.8s 1.4s forwards;
+  }
+  .scroll-line {
+    width: 1px; height: 60px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollLine 2s ease-in-out infinite;
+  }
+  @keyframes scrollLine {
+    0%,100% { scaleY: 1; opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .scroll-text {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+  }
+
+  /* STATS SECTION */
+  #stats {
+    padding: 8rem 4rem;
+    background: var(--bg2);
+    position: relative;
+    overflow: hidden;
+  }
+  #stats::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .stats-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 5rem;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .stat-item {
+    padding: 3rem;
+    border-right: 1px solid rgba(201,168,76,0.1);
+    text-align: center;
+    position: relative;
+    transition: background 0.4s;
+    cursor: default;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-item:hover { background: rgba(201,168,76,0.03); }
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: 4.5rem;
+    color: var(--gold);
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+  .stat-unit {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: var(--gold-dim);
+  }
+  .stat-desc {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--off);
+    text-transform: uppercase;
+    margin-top: 0.8rem;
+  }
+
+  /* CHALLENGE SECTION */
+  #challenges {
+    padding: 8rem 4rem;
+    background: var(--bg3);
+    position: relative;
+    overflow: hidden;
+  }
+  .section-header {
+    max-width: 1200px; margin: 0 auto 6rem;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: end;
+  }
+  .section-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 5vw, 5.5rem);
+    line-height: 0.95;
+    letter-spacing: 0.02em;
+    color: var(--white);
+  }
+  .section-body {
+    font-size: 0.95rem;
+    color: var(--off);
+    line-height: 1.9;
+  }
+
+  .challenges-grid {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    background: rgba(201,168,76,0.08);
+    border: 1px solid rgba(201,168,76,0.08);
+  }
+  .challenge-card {
+    background: var(--bg3);
+    padding: 3rem;
+    position: relative;
+    transition: background 0.4s;
+    cursor: default;
+  }
+  .challenge-card:hover { background: rgba(201,168,76,0.04); }
+  .challenge-card::after {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 0; height: 2px;
+    background: var(--gold);
+    transition: width 0.4s;
+  }
+  .challenge-card:hover::after { width: 100%; }
+  .cc-num {
+    font-family: var(--font-display);
+    font-size: 5rem;
+    color: rgba(201,168,76,0.08);
+    line-height: 1;
+    position: absolute;
+    top: 1.5rem; right: 2rem;
+  }
+  .cc-icon {
+    width: 48px; height: 48px;
+    border: 1px solid rgba(201,168,76,0.3);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+  .cc-icon svg { width: 20px; height: 20px; stroke: var(--gold); fill: none; stroke-width: 1.5; }
+  .cc-title {
+    font-family: var(--font-body);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 1rem;
+  }
+  .cc-price {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    color: var(--gold);
+    margin-bottom: 0.3rem;
+  }
+  .cc-funding {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--off);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+  .cc-desc {
+    font-size: 0.85rem;
+    color: var(--off);
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+  .cc-rules {
+    list-style: none;
+    display: flex; flex-direction: column; gap: 0.6rem;
+  }
+  .cc-rules li {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    color: var(--off);
+    display: flex; gap: 0.8rem; align-items: center;
+  }
+  .cc-rules li::before {
+    content: '';
+    width: 4px; height: 4px;
+    background: var(--gold);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .cc-cta {
+    display: block;
+    margin-top: 2rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-decoration: none;
+    border: 1px solid rgba(201,168,76,0.3);
+    padding: 0.8rem 1.5rem;
+    text-align: center;
+    transition: background 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .cc-cta:hover { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+
+  /* PROCESS SECTION */
+  #process {
+    padding: 8rem 4rem;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+  .process-steps {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 0;
+  }
+  .process-step {
+    display: grid; grid-template-columns: 80px 1fr 1fr;
+    gap: 4rem; align-items: center;
+    padding: 4rem 0;
+    border-bottom: 1px solid rgba(201,168,76,0.08);
+    position: relative;
+  }
+  .ps-num {
+    font-family: var(--font-display);
+    font-size: 5rem;
+    color: rgba(201,168,76,0.15);
+    line-height: 1;
+  }
+  .ps-title {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    color: var(--white);
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+  .ps-title span { color: var(--gold); }
+  .ps-desc {
+    font-size: 0.9rem;
+    color: var(--off);
+    line-height: 1.9;
+  }
+
+  /* MARQUEE */
+  .marquee-section {
+    padding: 2rem 0;
+    background: var(--bg2);
+    border-top: 1px solid rgba(201,168,76,0.1);
+    border-bottom: 1px solid rgba(201,168,76,0.1);
+    overflow: hidden;
+  }
+  .marquee-inner {
+    display: flex; gap: 4rem;
+    animation: marqueeScroll 20s linear infinite;
+    white-space: nowrap;
+  }
+  @keyframes marqueeScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .marquee-item {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    letter-spacing: 0.2em;
+    color: rgba(201,168,76,0.25);
+    text-transform: uppercase;
+    flex-shrink: 0;
+    display: flex; gap: 4rem; align-items: center;
+  }
+  .marquee-dot {
+    width: 6px; height: 6px;
+    background: var(--gold);
+    border-radius: 50%;
+    opacity: 0.4;
+    flex-shrink: 0;
+  }
+
+  /* PAYOUTS */
+  #payouts {
+    padding: 8rem 4rem;
+    background: var(--bg2);
+    position: relative;
+  }
+  .payouts-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8rem; align-items: center;
+  }
+  .payout-visual {
+    position: relative; height: 500px;
+  }
+  .payout-bar-chart {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: flex-end; gap: 12px; height: 400px;
+  }
+  .pb-col {
+    flex: 1;
+    background: linear-gradient(to top, rgba(201,168,76,0.6), rgba(201,168,76,0.1));
+    border: 1px solid rgba(201,168,76,0.3);
+    border-bottom: none;
+    position: relative;
+    transition: background 0.3s;
+  }
+  .pb-col:hover { background: linear-gradient(to top, var(--gold), rgba(201,168,76,0.3)); }
+  .pb-label {
+    position: absolute; bottom: -2rem;
+    width: 100%; text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.05em;
+    color: var(--off);
+  }
+  .pb-val {
+    position: absolute; top: -1.8rem;
+    width: 100%; text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--gold);
+  }
+  .payout-axis {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 1px; background: rgba(201,168,76,0.2);
+  }
+  .payout-title-area { padding-left: 2rem; }
+  .payout-table {
+    margin-top: 3rem;
+    border: 1px solid rgba(201,168,76,0.1);
+    width: 100%;
+  }
+  .pt-row {
+    display: flex; justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid rgba(201,168,76,0.06);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    transition: background 0.2s;
+  }
+  .pt-row:last-child { border-bottom: none; }
+  .pt-row:hover { background: rgba(201,168,76,0.04); }
+  .pt-row .label { color: var(--off); }
+  .pt-row .val { color: var(--gold); font-weight: 400; }
+  .pt-row .val.green { color: var(--green); }
+
+  /* TESTIMONIALS */
+  #testimonials {
+    padding: 8rem 4rem;
+    background: var(--bg3);
+    position: relative;
+    overflow: hidden;
+  }
+  .testi-grid {
+    max-width: 1200px; margin: 4rem auto 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem;
+  }
+  .testi-card {
+    background: rgba(201,168,76,0.03);
+    border: 1px solid rgba(201,168,76,0.1);
+    padding: 2.5rem;
+    position: relative;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .testi-card:hover { border-color: rgba(201,168,76,0.3); transform: translateY(-6px); }
+  .testi-quote {
+    font-size: 0.9rem;
+    color: var(--off);
+    line-height: 1.9;
+    margin-bottom: 2rem;
+  }
+  .testi-author {
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .testi-avatar {
+    width: 40px; height: 40px;
+    background: rgba(201,168,76,0.15);
+    border: 1px solid rgba(201,168,76,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--gold);
+  }
+  .testi-name {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--white);
+  }
+  .testi-role {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+  }
+  .testi-stars {
+    position: absolute; top: 2rem; right: 2rem;
+    display: flex; gap: 3px;
+  }
+  .star { color: var(--gold); font-size: 0.8rem; }
+
+  /* CTA SECTION */
+  #cta {
+    padding: 12rem 4rem;
+    background: var(--bg);
+    position: relative;
+    text-align: center;
+    overflow: hidden;
+  }
+  .cta-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(201,168,76,0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  #cta .section-title { font-size: clamp(4rem, 8vw, 9rem); }
+  .cta-text {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    color: var(--off);
+    margin: 2rem 0 4rem;
+    text-transform: uppercase;
+  }
+
+  /* FOOTER */
+  footer {
+    padding: 4rem;
+    background: var(--bg2);
+    border-top: 1px solid rgba(201,168,76,0.1);
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 4rem;
+    max-width: 100%;
+  }
+  .footer-brand .logo { font-family: var(--font-display); font-size: 1.8rem; color: var(--gold); letter-spacing: 0.15em; }
+  .footer-brand p { font-family: var(--font-mono); font-size: 0.65rem; color: var(--off); margin-top: 1rem; line-height: 1.8; letter-spacing: 0.05em; }
+  .footer-col h4 { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.15em; color: var(--gold); text-transform: uppercase; margin-bottom: 1.5rem; }
+  .footer-col a { display: block; font-family: var(--font-mono); font-size: 0.7rem; color: var(--off); text-decoration: none; margin-bottom: 0.8rem; letter-spacing: 0.05em; transition: color 0.2s; }
+  .footer-col a:hover { color: var(--white); }
+  .footer-bottom { grid-column: 1/-1; border-top: 1px solid rgba(201,168,76,0.08); padding-top: 2rem; display: flex; justify-content: space-between; align-items: center; }
+  .footer-bottom p { font-family: var(--font-mono); font-size: 0.6rem; color: rgba(176,168,152,0.4); letter-spacing: 0.08em; }
+
+  /* REVEAL ANIMATION */
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s, transform 0.8s; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* 3D parallax depth layer */
+  .depth-layer {
+    position: absolute; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .depth-ring {
+    border: 1px solid rgba(201,168,76,0.06);
+    border-radius: 50%;
+    position: absolute;
+    animation: depthSpin 30s linear infinite;
+  }
+  @keyframes depthSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Live indicator */
+  .live-dot {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--green);
+    text-transform: uppercase;
+  }
+  .live-dot::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+  @keyframes livePulse {
+    0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,229,155,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(0,229,155,0); }
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 1.5rem 2rem; }
+    .nav-links { display: none; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .challenges-grid { grid-template-columns: 1fr; }
+    .payouts-inner { grid-template-columns: 1fr; }
+    .testi-grid { grid-template-columns: 1fr; }
+    .section-header { grid-template-columns: 1fr; }
+    .process-step { grid-template-columns: 60px 1fr; }
+    .process-step .ps-desc { display: none; }
+    footer { grid-template-columns: 1fr 1fr; }
+    .float-card { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">APEX</div>
+  <div class="nav-links">
+    <a href="#challenges">Challenges</a>
+    <a href="#process">How It Works</a>
+    <a href="#payouts">Payouts</a>
+    <a href="#testimonials">Traders</a>
+  </div>
+  <a class="nav-cta" href="#challenges">Start Challenge</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="depth-layer" style="inset:0;">
+    <div class="depth-ring" style="width:600px;height:600px;animation-duration:60s;"></div>
+    <div class="depth-ring" style="width:900px;height:900px;animation-duration:90s;animation-direction:reverse;"></div>
+    <div class="depth-ring" style="width:1200px;height:1200px;animation-duration:120s;"></div>
+  </div>
+  <div class="hero-bg-grid"></div>
+  <div class="hero-glow"></div>
+
+  <!-- Floating info cards -->
+  <div class="float-card" style="--ry:12deg;--rx:-6deg;">
+    <div class="fc-label">NQ Futures · Live</div>
+    <div class="fc-value">19,284</div>
+    <div class="fc-change up">▲ +1.42%</div>
+    <div class="fc-bar"><div class="fc-bar-fill" style="width:74%"></div></div>
+  </div>
+  <div class="float-card" style="--ry:-12deg;--rx:-6deg;">
+    <div class="fc-label">ES Futures · Live</div>
+    <div class="fc-value">5,612</div>
+    <div class="fc-change up">▲ +0.87%</div>
+    <div class="fc-bar"><div class="fc-bar-fill" style="width:60%"></div></div>
+  </div>
+  <div class="float-card" style="--ry:10deg;--rx:6deg;">
+    <div class="fc-label">Max Funded Account</div>
+    <div class="fc-value">$400K</div>
+    <div class="fc-change up">Instant Payout Ready</div>
+    <div class="fc-bar"><div class="fc-bar-fill" style="width:100%"></div></div>
+  </div>
+  <div class="float-card" style="--ry:-10deg;--rx:6deg;">
+    <div class="fc-label">Funded Traders</div>
+    <div class="fc-value">12,840</div>
+    <div class="fc-change up">+248 this week</div>
+    <div class="fc-bar"><div class="fc-bar-fill" style="width:85%"></div></div>
+  </div>
+
+  <!-- Ticker -->
+  <div class="ticker-strip">
+    <div class="ticker-inner" id="ticker"></div>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow"><span class="live-dot">Markets Open</span> &nbsp;·&nbsp; Instant Funding Available</div>
+    <h1 class="hero-title">
+      TRADE<br><span>YOUR</span><br>EDGE
+    </h1>
+    <p class="hero-sub">Prove your skill. Get funded up to $400,000. Keep up to 90% of your profits. The world's most elite prop trading firm.</p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="#challenges">Get Funded Now</a>
+      <a class="btn-ghost" href="#process">See How It Works</a>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+    <span class="scroll-text">Scroll</span>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats">
+  <div class="stats-label reveal">Trusted by Elite Traders Worldwide</div>
+  <div class="stats-grid">
+    <div class="stat-item reveal">
+      <div class="stat-num">$<span class="count" data-target="2.4">0</span>B<span class="stat-unit">+</span></div>
+      <div class="stat-desc">Total Capital Deployed</div>
+    </div>
+    <div class="stat-item reveal">
+      <div class="stat-num"><span class="count" data-target="12840">0</span><span class="stat-unit"></span></div>
+      <div class="stat-desc">Funded Traders Active</div>
+    </div>
+    <div class="stat-item reveal">
+      <div class="stat-num"><span class="count" data-target="90">0</span><span class="stat-unit">%</span></div>
+      <div class="stat-desc">Max Profit Split</div>
+    </div>
+    <div class="stat-item reveal">
+      <div class="stat-num">$<span class="count" data-target="84">0</span>M<span class="stat-unit">+</span></div>
+      <div class="stat-desc">Payouts Processed</div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-inner" id="marquee"></div>
+</div>
+
+<!-- CHALLENGES -->
+<section id="challenges">
+  <div class="section-header reveal">
+    <div>
+      <div class="section-eyebrow">Funding Challenges</div>
+      <h2 class="section-title">CHOOSE YOUR<br><span style="color:var(--gold)">PATH TO</span><br>FUNDING</h2>
+    </div>
+    <div class="section-body">
+      Select the challenge that matches your trading style and account size. Every successful challenge leads to a real funded account with real profits — paid out to you on demand.</div>
+  </div>
+
+  <div class="challenges-grid">
+    <div class="challenge-card reveal">
+      <div class="cc-num">01</div>
+      <div class="cc-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      </div>
+      <div class="cc-title">Standard Challenge</div>
+      <div class="cc-price">$149</div>
+      <div class="cc-funding">Up to $100,000 Funding</div>
+      <div class="cc-desc">Perfect for developing traders. Two-phase evaluation with achievable targets and industry-standard risk rules.</div>
+      <ul class="cc-rules">
+        <li>8% Profit Target — Phase 1</li>
+        <li>5% Profit Target — Phase 2</li>
+        <li>5% Max Daily Loss</li>
+        <li>10% Max Overall Drawdown</li>
+        <li>80% Profit Split</li>
+        <li>Unlimited Trading Days</li>
+      </ul>
+      <a href="#" class="cc-cta">Start $100K Challenge</a>
+    </div>
+
+    <div class="challenge-card reveal" style="background: rgba(201,168,76,0.03); border-color: rgba(201,168,76,0.3);">
+      <div style="position:absolute;top:1.5rem;left:50%;transform:translateX(-50%);background:var(--gold);color:var(--bg);font-family:var(--font-mono);font-size:0.6rem;letter-spacing:0.15em;padding:0.3rem 1rem;text-transform:uppercase;white-space:nowrap;">Most Popular</div>
+      <div class="cc-num">02</div>
+      <div class="cc-icon" style="border-color:var(--gold);">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <div class="cc-title">Elite Challenge</div>
+      <div class="cc-price">$289</div>
+      <div class="cc-funding">Up to $200,000 Funding</div>
+      <div class="cc-desc">For serious traders ready to scale. Higher profit splits and access to our elite trader community and coaching.</div>
+      <ul class="cc-rules">
+        <li>8% Profit Target — Phase 1</li>
+        <li>5% Profit Target — Phase 2</li>
+        <li>5% Max Daily Loss</li>
+        <li>10% Max Overall Drawdown</li>
+        <li>85% Profit Split</li>
+        <li>Priority Payouts — Same Day</li>
+      </ul>
+      <a href="#" class="cc-cta" style="background:var(--gold);color:var(--bg);border-color:var(--gold);">Start $200K Challenge</a>
+    </div>
+
+    <div class="challenge-card reveal">
+      <div class="cc-num">03</div>
+      <div class="cc-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4"/><path d="M12 16V8"/></svg>
+      </div>
+      <div class="cc-title">Apex Challenge</div>
+      <div class="cc-price">$549</div>
+      <div class="cc-funding">Up to $400,000 Funding</div>
+      <div class="cc-desc">The pinnacle of prop trading. Maximum capital, maximum splits, and dedicated account management from our team.</div>
+      <ul class="cc-rules">
+        <li>8% Profit Target — Phase 1</li>
+        <li>5% Profit Target — Phase 2</li>
+        <li>5% Max Daily Loss</li>
+        <li>10% Max Overall Drawdown</li>
+        <li>90% Profit Split</li>
+        <li>Dedicated Account Manager</li>
+      </ul>
+      <a href="#" class="cc-cta">Start $400K Challenge</a>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section id="process">
+  <div class="section-header reveal">
+    <div>
+      <div class="section-eyebrow">The Path</div>
+      <h2 class="section-title">HOW YOU<br>GET FUNDED</h2>
+    </div>
+    <div class="section-body">Three steps from evaluation to a live funded account. No tricks, no hidden rules — just clean trading objectives and real capital on the other side.</div>
+  </div>
+
+  <div class="process-steps">
+    <div class="process-step reveal">
+      <div class="ps-num">01</div>
+      <div>
+        <div class="ps-title">PASS THE<br><span>CHALLENGE</span></div>
+      </div>
+      <div class="ps-desc">Trade a simulated account and hit your profit target while respecting the daily loss and overall drawdown limits. No time pressure — trade at your own pace with unlimited days.</div>
+    </div>
+    <div class="process-step reveal">
+      <div class="ps-num">02</div>
+      <div>
+        <div class="ps-title">PASS THE<br><span>VERIFICATION</span></div>
+      </div>
+      <div class="ps-desc">Confirm your consistency in Phase 2 with a lower profit target. This stage validates that your Phase 1 performance was not a lucky streak, but a repeatable edge.</div>
+    </div>
+    <div class="process-step reveal">
+      <div class="ps-num">03</div>
+      <div>
+        <div class="ps-title">GET A<br><span>FUNDED ACCOUNT</span></div>
+      </div>
+      <div class="ps-desc">Receive your funded account agreement and begin trading with real capital. Request payouts anytime — processed within 24 hours directly to your account.</div>
+    </div>
+  </div>
+</section>
+
+<!-- PAYOUTS -->
+<section id="payouts">
+  <div class="payouts-inner">
+    <div class="payout-visual reveal">
+      <div class="payout-bar-chart" id="barChart"></div>
+      <div class="payout-axis"></div>
+    </div>
+    <div class="payout-title-area reveal">
+      <div class="section-eyebrow">Payouts</div>
+      <h2 class="section-title">KEEP WHAT<br>YOU <span style="color:var(--gold)">EARN</span></h2>
+      <p class="section-body" style="margin-top:1.5rem;">Industry-leading profit splits with on-demand payouts. No waiting periods, no caps on withdrawals. You trade, we pay.</p>
+
+      <div class="payout-table">
+        <div class="pt-row">
+          <span class="label">Standard Funded</span>
+          <span class="val">80% Split</span>
+        </div>
+        <div class="pt-row">
+          <span class="label">Elite Funded</span>
+          <span class="val">85% Split</span>
+        </div>
+        <div class="pt-row">
+          <span class="label">Apex Funded</span>
+          <span class="val green">90% Split</span>
+        </div>
+        <div class="pt-row">
+          <span class="label">First Payout</span>
+          <span class="val green">Day 1 Eligible</span>
+        </div>
+        <div class="pt-row">
+          <span class="label">Payout Processing</span>
+          <span class="val">Within 24 Hours</span>
+        </div>
+        <div class="pt-row">
+          <span class="label">Max Single Payout</span>
+          <span class="val">No Cap</span>
+        </div>
+      </div>
+
+      <a href="#" class="btn-primary" style="margin-top:2rem;display:inline-block;">Start Your Evaluation</a>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-eyebrow reveal" style="text-align:center">Funded Traders</div>
+    <h2 class="section-title reveal" style="text-align:center;margin-bottom:0;">WHAT OUR<br><span style="color:var(--gold)">TRADERS SAY</span></h2>
+  </div>
+
+  <div class="testi-grid">
+    <div class="testi-card reveal">
+      <div class="testi-stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <p class="testi-quote">"I passed the $200K challenge in 12 days. The rules are clean, the platform is fast, and payouts hit my account next day. Nothing else comes close."</p>
+      <div class="testi-author">
+        <div class="testi-avatar">JM</div>
+        <div>
+          <div class="testi-name">James Morrison</div>
+          <div class="testi-role">Futures Trader · $200K Funded</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card reveal">
+      <div class="testi-stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <p class="testi-quote">"Withdrew $28,000 in my first month as a funded trader. The 90% split at the Apex level is genuinely the best in the industry. I've tried them all."</p>
+      <div class="testi-author">
+        <div class="testi-avatar">SR</div>
+        <div>
+          <div class="testi-name">Sofia Reyes</div>
+          <div class="testi-role">Options Trader · $400K Funded</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card reveal">
+      <div class="testi-stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <p class="testi-quote">"The support team is exceptional. Had a question at 2am before a major NFP trade and got a response in 8 minutes. These people actually care about traders."</p>
+      <div class="testi-author">
+        <div class="testi-avatar">DK</div>
+        <div>
+          <div class="testi-name">Daniel Kim</div>
+          <div class="testi-role">Forex Trader · $100K Funded</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-glow"></div>
+  <div class="section-eyebrow reveal" style="display:inline-block">Limited Spots Available</div>
+  <h2 class="section-title reveal" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(4rem,9vw,10rem);line-height:0.95;letter-spacing:0.02em;color:var(--white);margin:1rem 0;">YOUR FUNDED<br><span style="color:var(--gold)">ACCOUNT</span><br>AWAITS</h2>
+  <p class="cta-text reveal">Join 12,840 funded traders — Start your challenge today</p>
+  <div class="reveal">
+    <a class="btn-primary" href="#challenges" style="font-size:0.85rem;padding:1.2rem 3.5rem;">Begin Your Challenge Now</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">
+    <div class="logo">APEX</div>
+    <p>The world's most elite proprietary trading firm. Providing capital to the best traders globally since 2019.</p>
+    <div style="margin-top:1.5rem;" class="live-dot">Markets Live</div>
+  </div>
+  <div class="footer-col">
+    <h4>Challenges</h4>
+    <a href="#">$25K Standard</a>
+    <a href="#">$50K Standard</a>
+    <a href="#">$100K Standard</a>
+    <a href="#">$200K Elite</a>
+    <a href="#">$400K Apex</a>
+  </div>
+  <div class="footer-col">
+    <h4>Company</h4>
+    <a href="#">About Apex</a>
+    <a href="#">Funded Traders</a>
+    <a href="#">Payout Proofs</a>
+    <a href="#">Leaderboard</a>
+    <a href="#">Press</a>
+  </div>
+  <div class="footer-col">
+    <h4>Support</h4>
+    <a href="#">FAQ</a>
+    <a href="#">Trading Rules</a>
+    <a href="#">Contact Us</a>
+    <a href="#">Community</a>
+    <a href="#">Risk Disclosure</a>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 Apex Capital LLC. All rights reserved. Trading involves substantial risk of loss.</p>
+    <p style="color:rgba(176,168,152,0.3)">Risk Disclosure · Privacy Policy · Terms of Service</p>
+  </div>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cursor.style.left = mx+'px'; cursor.style.top = my+'px'; });
+  function animRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx+'px';
+    ring.style.top = ry+'px';
+    requestAnimationFrame(animRing);
+  }
+  animRing();
+  document.querySelectorAll('a, button, .challenge-card, .testi-card').forEach(el => {
+    el.addEventListener('mouseenter', () => { ring.style.width='60px'; ring.style.height='60px'; ring.style.borderColor='rgba(201,168,76,0.8)'; });
+    el.addEventListener('mouseleave', () => { ring.style.width='36px'; ring.style.height='36px'; ring.style.borderColor='rgba(201,168,76,0.5)'; });
+  });
+
+  // Ticker data
+  const tickers = [
+    ['ES', '5,612.50', '+0.87%', true],['NQ', '19,284.25', '+1.42%', true],
+    ['RTY', '2,198.75', '-0.23%', false],['GC', '2,318.40', '+0.34%', true],
+    ['CL', '78.92', '-0.61%', false],['EURUSD', '1.0876', '+0.12%', true],
+    ['GBPUSD', '1.2654', '+0.08%', true],['USDJPY', '151.42', '-0.19%', false],
+    ['BTC', '67,420', '+2.14%', true],['SPY', '561.32', '+0.92%', true],
+    ['QQQ', '468.74', '+1.38%', true],['AAPL', '189.30', '+0.44%', true],
+  ];
+  const tickerEl = document.getElementById('ticker');
+  let tickerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    tickers.forEach(([sym, val, chg, up]) => {
+      tickerHTML += `<div class="ticker-item"><span class="ticker-sym">${sym}</span><span class="ticker-val">${val}</span><span class="ticker-chg ${up?'up':'dn'}">${up?'▲':'▼'} ${chg}</span></div>`;
+    });
+  }
+  tickerEl.innerHTML = tickerHTML;
+
+  // Marquee
+  const mq = document.getElementById('marquee');
+  const words = ['Funded Traders','Instant Payouts','Real Capital','90% Profit Split','No Time Limit','Top-Tier Support','Global Markets','Futures · Forex · Crypto'];
+  let mqHTML = '';
+  for (let i = 0; i < 3; i++) {
+    words.forEach(w => { mqHTML += `<div class="marquee-item">${w}<div class="marquee-dot"></div></div>`; });
+  }
+  mq.innerHTML = mqHTML;
+
+  // Reveal on scroll
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Counter animation
+  function animCount(el) {
+    const target = parseFloat(el.dataset.target);
+    const isFloat = target % 1 !== 0;
+    const dur = 2000; const start = performance.now();
+    function update(now) {
+      const p = Math.min((now - start) / dur, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const val = target * ease;
+      el.textContent = isFloat ? val.toFixed(1) : Math.round(val).toLocaleString();
+      if (p < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+  const counterObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.querySelectorAll('.count').forEach(animCount);
+        counterObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll('#stats').forEach(el => counterObs.observe(el));
+
+  // Bar chart
+  const bars = [
+    ['Jan','$48K',60],['Feb','$67K',75],['Mar','$52K',63],['Apr','$89K',90],
+    ['May','$74K',80],['Jun','$95K',95],['Jul','$112K',100],
+  ];
+  const chartEl = document.getElementById('barChart');
+  let bHTML = '';
+  bars.forEach(([m, v, h]) => {
+    bHTML += `<div class="pb-col" style="height:${h}%"><div class="pb-val">${v}</div><div class="pb-label">${m}</div></div>`;
+  });
+  chartEl.innerHTML = bHTML;
+
+  // 3D tilt on hero float cards
+  document.querySelectorAll('.float-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const cx = r.left + r.width/2, cy = r.top + r.height/2;
+      const dx = (e.clientX - cx) / 20, dy = (e.clientY - cy) / 20;
+      card.style.transform = `perspective(400px) rotateY(${dx}deg) rotateX(${-dy}deg)`;
+    });
+    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+  });
+
+  // Parallax hero elements on scroll
+  window.addEventListener('scroll', () => {
+    const sy = window.scrollY;
+    const grid = document.querySelector('.hero-bg-grid');
+    const glow = document.querySelector('.hero-glow');
+    if (grid) grid.style.transform = `perspective(800px) rotateX(12deg) scale(1.1) translateY(${sy * 0.3}px)`;
+    if (glow) glow.style.transform = `translate(-50%, calc(-50% + ${sy * 0.2}px))`;
+  });
+</script>
+</body>
+</html>
